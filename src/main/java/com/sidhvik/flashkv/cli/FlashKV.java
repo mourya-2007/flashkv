@@ -87,6 +87,7 @@ public final class FlashKV {
         }
         return 0;
     }
+
     private record ParsedKey(String key, String rest) {}
 
     private static ParsedKey parseKey(String input) {
@@ -111,7 +112,7 @@ public final class FlashKV {
             String key = input.substring(1, end);
             String rest = input.substring(end + 1).stripLeading();
 
-            return key.isBlank() ? null : new ParsedKey(key, rest);
+            return new ParsedKey(key, rest);
         }
 
         int end = 0;
@@ -167,8 +168,7 @@ public final class FlashKV {
                 }
                 List<Entry> entries = engine.scan(from.key(), to.key());
                 for (Entry entry : entries) {
-                    out.println(entry.key() + " = "
-                            + new String(entry.value(), StandardCharsets.UTF_8));
+                    out.println(entry.key() + " = " + new String(entry.value(), StandardCharsets.UTF_8));
                 }
                 out.println("(" + entries.size() + " entries)");
             }

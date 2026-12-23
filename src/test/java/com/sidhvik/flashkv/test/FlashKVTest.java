@@ -207,7 +207,8 @@ public final class FlashKVTest {
                     {"del \"a b", "Usage: del <key>"},
                     {"scan \"a b", "Usage: scan <from> <to>"},
                     {"scan a \"b", "Usage: scan <from> <to>"},
-                    {"put \"a b", "Usage: put <key> <value>"}
+                    {"put \"a b", "Usage: put <key> <value>"},
+                    {"put \"a b\"c 1", "Usage: put <key> <value>"}
             };
 
             for (String[] c : cases) {
@@ -284,6 +285,7 @@ public final class FlashKVTest {
             Asserts.assertTrue(buffer.toString(StandardCharsets.UTF_8).contains("bye"), "missing bye on quit");
         });
     }
+
     private static void testQuotedKeys() throws Exception {
         withEngine((engine, out, buffer) -> {
 
@@ -323,6 +325,36 @@ public final class FlashKVTest {
             Asserts.assertNull(
                     engine.get("a b"),
                     "quoted key should be deleted correctly"
+            );
+            buffer.reset();
+            FlashKV.execute(engine, "put \"a  b\" 1", out);
+
+            Asserts.assertArrayEquals(
+                    "1".getBytes(StandardCharsets.UTF_8),
+                    engine.get("a  b"),
+                    "quoted key should preserve both spaces"
+            );
+
+            Asserts.assertNull(
+                    engine.get("a b"),
+                    "double spaces must not be collapsed"
+            );
+            buffer.reset();
+            FlashKV.execute(engine, "put \" \" 2", out);
+
+            Asserts.assertArrayEquals(
+                    "2".getBytes(StandardCharsets.UTF_8),
+                    engine.get(" "),
+                    "space-only quoted key should be accepted"
+            );
+
+            buffer.reset();
+            FlashKV.execute(engine, "get \" \"", out);
+
+            Asserts.assertEquals(
+                    "2" + System.lineSeparator(),
+                    buffer.toString(StandardCharsets.UTF_8),
+                    "space-only quoted key should be retrievable"
             );
         });
     }
